@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>DSS Youth Digital Fasilitator | Youth Facilitator Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+    <style>
+        :root {
+            --primary: #2E7D32;
+            --primary-dark: #1B5E20;
+            --primary-light: #E8F5E9;
+            --accent: #F9A825;
+            --bg-body: #F4F7FE;
+            --bg-card: #FFFFFF;
+            --text-main: #333333;
+            --text-muted: #6B7280;
+            --danger: #E53935;
+            --warning: #F57C00;
+            --info: #1E88E5;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            display: flex;
+            min-height: 100vh;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            overflow-x: hidden;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 260px;
+            background-color: #11352c;
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 4px 0 10px rgba(0,0,0,0.1);
+            z-index: 10;
+            flex-shrink: 0;
+            height: 100vh;
+            position: sticky;
+            top: 0;
+            overflow-y: auto;
+        }
+        .sidebar-header {
+            padding: 25px 20px;
+            border-bottom: 1px solid #047857;
+            background: #065F46;
+        }
+        .sidebar-header h2 {
+            font-size: 22px;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .sidebar-header p {
+            font-size: 12px;
+            color: #A7F3D0;
+            margin-top: 5px;
+            font-weight: 500;
+        }
+        
+        .nav-menu {
+            flex: 1;
+            padding-top: 20px;
+        }
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 12px 25px;
+            color: #D1FAE5;
+            text-decoration: none;
+            cursor: pointer;
+            border-left: 4px solid transparent;
+            transition: 0.2s;
+            font-size: 14px;
+        }
+        .nav-link:hover, .nav-link.active {
+            background-color: #047857;
+            color: #fff;
+            border-left-color: #10B981;
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            padding: 24px 32px;
+            overflow-x: auto;
+            width: 100%;
+            max-width: calc(100% - 260px);
+        }
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 28px;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+        .page-header h1 {
+            font-size: 24px;
+            color: #111827;
+            font-weight: 600;
+        }
+        
+        .user-profile-btn {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: var(--bg-card);
+            padding: 8px 20px;
+            border-radius: 40px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+            cursor: pointer;
+            border: 1px solid #E5E7EB;
+            transition: 0.2s;
+        }
+        .user-profile-btn:hover {
+            background: var(--primary-light);
+            border-color: var(--primary);
+        }
+        .profile-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid var(--primary-light);
+        }
+
+        /* Tabs */
+        .tab-pane {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+        .tab-pane.active {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Cards & Grid */
+        .grid-4 {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+        
+        .card {
+            background: var(--bg-card);
+            border-radius: 20px;
+            padding: 20px 24px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.02);
+            border: 1px solid #EFF3F6;
+            transition: all 0.25s ease;
+        }
+        .card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 28px rgba(0,0,0,0.06);
+            border-color: rgba(46,125,50,0.2);
+        }
+        .card h3 {
+            font-size: 15px;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 600;
+        }
+        
+        .stat-value {
+            font-size: 32px;
+            font-weight: 800;
+            color: #111827;
+            line-height: 1.2;
+        }
+        .stat-desc {
+            font-size: 12px;
+            color: #6B7280;
+            margin-top: 8px;
+            line-height: 1.4;
+        }
+
+        .logo-svg {
+            width: 32px;
+            height: 32px;
+            flex-shrink: 0;
+        }
+
+        /* GWR Map */
+        .gwr-map-container {
+            width: 100%;
+            height: 520px;
+            border-radius: 20px;
+            overflow: hidden;
+            border: 1px solid #E2E8F0;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            position: relative;
+            background: #E8F5E9;
+        }
+        .leaflet-container {
+            font-family: 'Segoe UI', sans-serif;
+            background: #E8F5E9;
+        }
+        .leaflet-popup-content-wrapper {
+            border-radius: 16px;
+            padding: 4px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        .leaflet-popup-content {
+            margin: 10px 14px;
+            min-width: 220px;
+        }
+        .gwr-popup-title {
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+        .map-legend {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            z-index: 999;
+            background: rgba(255,255,255,0.9);
+            backdrop-filter: blur(4px);
+            padding: 12px 18px;
+            border-radius: 20px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+            border: 1px solid #fff;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+            font-size: 12px;
+        }
+        .legend-color {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+        }
+
+        /* Forms & Buttons */
+        .form-group {
+            margin-bottom: 18px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #374151;
+        }
+        .form-control {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid #E2E8F0;
+            border-radius: 14px;
+            font-size: 14px;
+            background: #FFFFFF;
+            transition: 0.2s;
+        }
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px var(--primary-light);
+        }
+        
+        .btn {
+            padding: 10px 18px;
+            border: none;
+            border-radius: 40px;
+            cursor: pointer;
+            font-weight: 600;
+            color: #fff;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            justify-content: center;
+            font-size: 13px;
+        }
+        .btn-primary {
+            background-color: var(--primary);
+        }
+        .btn-primary:hover {
+            background-color: var(--primary-dark);
+            transform: scale(0.98);
+        }
+        .btn-warning {
+            background-color: var(--warning);
+        }
+        .btn-outline {
+            background-color: transparent;
+            border: 1px solid var(--primary);
+            color: var(--primary);
+        }
+        .btn-outline:hover {
+            background-color: var(--primary-light);
+        }
+
+        /* Tables */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            padding: 14px 12px;
+            text-align: left;
+            border-bottom: 1px solid #F1F5F9;
+            font-size: 13px;
+        }
+        th {
+            color: var(--text-muted);
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 11px;
+            background: #F8FAFE;
+        }
+        
+        .badge {
+            padding: 4px 12px;
+            border-radius: 30px;
+            font-size: 11px;
+            font-weight: 600;
+            display: inline-block;
+        }
+        .badge-red { background: #FEE2E2; color: #991B1B; }
+        .badge-yellow { background: #FEF3C7; color: #92400E; }
+        .badge-green { background: #D1FAE5; color: #065F46; }
+        .badge-blue { background: #DBEAFE; color: #1E40AF; }
+
+        .progress-wrapper {
+            width: 100%;
+            background: #E5E7EB;
+            border-radius: 20px;
+            height: 8px;
+            overflow: hidden;
+        }
+        .progress-bar {
+            height: 100%;
+            border-radius: 20px;
+            transition: width 0.6s ease;
+        }
+
+        .alert {
+            padding: 16px 20px;
+            border-radius: 20px;
+            margin-bottom: 28px;
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+            background: #F0FDF4;
+            border-left: 5px solid var(--primary);
+        }
+
+        /* Dokumentasi Gallery */
+        .doc-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 24px;
+            margin-top: 20px;
+        }
+        .doc-card {
+            background: #fff;
+            border-radius: 20px;
+            overflow: hidden;
+            border: 1px solid #EDF2F7;
+            transition: 0.2s;
+        }
+        .doc-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px rgba(0,0,0,0.05);
+        }
+        .doc-card-img {
+            width: 100%;
+            height: 170px;
+            background: linear-gradient(135deg, #E8F5E9, #C8E6C9);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 44px;
+            color: var(--primary);
+        }
+        .doc-card-body {
+            padding: 16px;
+        }
+        .doc-card-body h4 {
+            font-size: 15px;
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+        .doc-card-body p {
+            font-size: 12px;
+            color: var(--text-muted);
+            line-height: 1.4;
+        }
+        .doc-card-meta {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 16px;
+            border-top: 1px solid #F1F5F9;
+            font-size: 11px;
+            background: #FCFDFF;
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(3px);
+        }
+        .modal-overlay.show {
+            display: flex;
+        }
+        .modal-box {
+            background: #fff;
+            border-radius: 28px;
+            padding: 28px;
+            width: 500px;
+            max-width: 90vw;
+            max-height: 85vh;
+            overflow-y: auto;
+            box-shadow: 0 30px 50px rgba(0,0,0,0.2);
+        }
+        .upload-area {
+            border: 2px dashed #CBD5E1;
+            border-radius: 20px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .upload-area:hover {
+            border-color: var(--primary);
+            background: var(--primary-light);
+        }
+
+        /* News */
+        .news-card {
+            display: flex;
+            gap: 16px;
+            background: #fff;
+            border-radius: 20px;
+            padding: 16px;
+            border: 1px solid #EDF2F7;
+            margin-bottom: 16px;
+            transition: 0.2s;
+        }
+        .news-card:hover {
+            transform: translateX(5px);
+            border-left: 4px solid var(--primary);
+        }
+        .news-thumb {
+            width: 80px;
+            height: 80px;
+            border-radius: 16px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+        }
+        .news-body h4 {
+            font-size: 15px;
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+        .news-body p {
+            font-size: 12px;
+            color: #5A6A7E;
+            line-height: 1.4;
+        }
+        .news-meta {
+            font-size: 11px;
+            margin-top: 8px;
+            color: var(--primary);
+            font-weight: 500;
+        }
+        .news-filter {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+        .news-filter-btn {
+            padding: 6px 18px;
+            border-radius: 40px;
+            border: 1px solid #E2E8F0;
+            background: #fff;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        .news-filter-btn.active, .news-filter-btn:hover {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        /* SDGs */
+        .sdg-card {
+            border-radius: 24px;
+            padding: 24px;
+            color: #fff;
+            position: relative;
+            overflow: hidden;
+            transition: 0.25s;
+        }
+        .sdg-card:hover {
+            transform: translateY(-5px);
+        }
+        .sdg-card .sdg-number {
+            font-size: 56px;
+            font-weight: 800;
+            opacity: 0.2;
+            position: absolute;
+            bottom: 12px;
+            right: 20px;
+        }
+        .sdg-1 { background: linear-gradient(135deg, #E5243B, #c91c30); }
+        .sdg-2 { background: linear-gradient(135deg, #DDA63A, #c4912e); }
+        .sdg-8 { background: linear-gradient(135deg, #A21942, #8a1538); }
+        .sdg-intro {
+            background: linear-gradient(135deg, #065F46, #047857);
+            border-radius: 24px;
+            padding: 24px;
+            margin-bottom: 28px;
+            color: white;
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .grid-4, .grid-3 {
+                grid-template-columns: repeat(2,1fr);
+            }
+            .grid-2 {
+                grid-template-columns: 1fr;
+            }
+            .main-content {
+                padding: 20px;
+            }
+        }
+        @media (max-width: 768px) {
+            body {
+                flex-direction: column;
+            }
+            .sidebar {
+                width: 100%;
+                height: auto;
+                position: relative;
+            }
+            .main-content {
+                max-width: 100%;
+                padding: 16px;
+            }
+            .grid-4, .grid-3 {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="sidebar">
+    <div class="sidebar-header">
+        <h2>Youth Digital Fasilitator</h2>
+        <p>Decision Support System for AgriFinTech</p>
+    </div>
+    <div class="nav-menu">
+        <a class="nav-link active" onclick="switchTab('tab-overview', this)"><i class="fas fa-chart-pie"></i> Realita Makro (BPS & OJK)</a>
+        <a class="nav-link" onclick="switchTab('tab-profile', this)"><i class="fas fa-id-badge"></i> Profil Fasilitator</a>
+        <a class="nav-link" onclick="switchTab('tab-edutech', this)"><i class="fas fa-graduation-cap"></i> Edu-Tech (K-Means)</a>
+        <a class="nav-link" onclick="switchTab('tab-agrilog', this)"><i class="fas fa-chart-line"></i> Agri-Log (XGBoost)</a>
+        <a class="nav-link" onclick="switchTab('tab-scoring', this)"><i class="fas fa-shield-alt"></i> Scoring & FinTech P2P</a>
+        <a class="nav-link" onclick="switchTab('tab-dokumentasi', this)"><i class="fas fa-camera"></i> Dokumentasi Kegiatan</a>
+        <a class="nav-link" onclick="switchTab('tab-informasi', this)"><i class="fas fa-newspaper"></i> Informasi Terbaru</a>
+        <a class="nav-link" onclick="switchTab('tab-sdgs', this)"><i class="fas fa-globe-asia"></i> SDGs Impact</a>
+    </div>
+</div>
+
+<div class="main-content">
+    <div class="page-header">
+        <h1 id="page-title">Realita Makro (BPS & OJK)</h1>
+        <div class="user-profile-btn" onclick="switchTab('tab-profile', document.querySelectorAll('.nav-link')[1])">
+            <img src="https://ui-avatars.com/api/?name=M+Hanif&background=2E7D32&color=fff&size=64&bold=true" class="profile-avatar" alt="Profile">
+            <div>
+                <div style="font-weight: 600; font-size: 14px;">M. Hanif Indriawan</div>
+                <div style="font-size: 12px; color: var(--text-muted);">Bidara Cina, Jakarta Timur</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="tab-overview" class="tab-pane active">
+        <div class="alert alert-success">
+            <i class="fas fa-database" style="font-size: 24px;"></i>
+            <div><strong>Data Terinkorporasi (Sensus BPS 2023 & SNLIK OJK 2025):</strong> Dashboard memantau gap literasi perkotaan vs pedesaan. Gunakan pemetaan GWR di bawah untuk prioritas intervensi.</div>
+        </div>
+
+        <div class="grid-4">
+            <div class="card"><h3>Literasi Petani <i class="fas fa-book-reader" style="color: var(--danger);"></i></h3><div class="stat-value" style="color: var(--danger);">58,87%</div><div class="stat-desc">Inklusi: 69,40% (Terendah).</div></div>
+            <div class="card"><h3>Demografi Lansia <i class="fas fa-user-clock" style="color: var(--warning);"></i></h3><div class="stat-value">69,9%</div><div class="stat-desc">Gen X (42%) & Baby Boomer (27%).</div></div>
+            <div class="card"><h3>Akses Internet <i class="fas fa-wifi" style="color: var(--danger);"></i></h3><div class="stat-value">13,2%</div><div class="stat-desc">Hanya 4,3% manfaatkan aplikasi digital.</div></div>
+            <div class="card"><h3>Literasi Pedesaan <i class="fas fa-map-marker-alt" style="color: var(--info);"></i></h3><div class="stat-value">59,87%</div><div class="stat-desc">Tertinggal dari perkotaan (71%).</div></div>
+        </div>
+
+        <div class="card">
+            <h3>Peta Risiko Spasial GWR (Geographically Weighted Regression)</h3>
+            <p class="stat-desc" style="margin-bottom: 18px;">Mengestimasi dampak variabel spasial: jarak ke bank, ketersediaan 4G, harga pupuk lokal, eksistensi koperasi.</p>
+            <div id="gwrMap" class="gwr-map-container"></div>
+        </div>
+    </div>
+
+    <div id="tab-profile" class="tab-pane">
+        <div class="grid-2">
+            <div class="card" style="display: flex; gap: 20px; align-items: center; flex-wrap: wrap;">
+                <img src="https://ui-avatars.com/api/?name=M+Fajar&background=2E7D32&color=fff&size=100" style="border-radius: 50%; border: 4px solid var(--primary-light);">
+                <div><h2 style="font-size: 20px;">M. Hanif Indriawan (Mahasiswa Politeknik Statistika STIS)</h2><p style="color: var(--primary); font-weight: 600;">ID Fasilitator: YDF-2026-089</p><p style="font-size: 13px; color: var(--text-muted);">Memfasilitasi literasi digital FinTech agrikultur.</p></div>
+            </div>
+            <div class="card" style="background: var(--primary); color: #fff;"><h3 style="color: #A7F3D0;">KPI Pendampingan</h3><div style="display: flex; justify-content: space-between; margin-top: 12px;"><div><p style="font-size: 12px;">Petani Dampingan</p><p style="font-size: 28px; font-weight: bold;">50 Orang</p></div><div><p style="font-size: 12px;">P2P Disalurkan</p><p style="font-size: 28px; font-weight: bold;">Rp 85 Jt</p></div></div></div>
+        </div>
+        <div class="card"><h3>Dampak Edukasi Empiris (Karyani et al., 2024)</h3><div style="margin-bottom: 16px;"><div style="display: flex; justify-content: space-between;"><span>Tingkat Pengetahuan FinTech</span><span>Naik 52%</span></div><div class="progress-wrapper"><div class="progress-bar" style="width: 52%; background: var(--info);"></div></div></div><div style="margin-bottom: 16px;"><div style="display: flex; justify-content: space-between;"><span>Ketertarikan Menggunakan FinTech</span><span>Naik 63%</span></div><div class="progress-wrapper"><div class="progress-bar" style="width: 63%; background: var(--warning);"></div></div></div><div><div style="display: flex; justify-content: space-between;"><span>Persepsi Kebermanfaatan</span><span>Naik 49%</span></div><div class="progress-wrapper"><div class="progress-bar" style="width: 49%; background: var(--accent);"></div></div></div></div>
+    </div>
+
+    <div id="tab-edutech" class="tab-pane">
+        <div class="alert alert-info"><i class="fas fa-brain"></i><div><strong>Segmentasi K-Means Clustering:</strong> Sistem mengelompokkan profil usia, pendidikan, dan pre-test petani untuk modul adaptif.</div></div>
+        <div class="card"><div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;"><h3>Tracker Literasi Petani (Output Segmentasi)</h3><button class="btn btn-outline"><i class="fas fa-plus"></i> Input Hasil Pre-Test</button></div>
+        <table><thead><tr><th>Profil Petani</th><th>Demografi</th><th>Segmentasi</th><th>Output Modul</th><th>Tracker</th></tr></thead><tbody><tr><td><strong>Bpk. Sugeng</strong></td><td><span>62 Thn | SD</span></td><td><span class="badge badge-red">Low-Literacy</span></td><td>Awas Penipuan FinTech</td><td><div style="display: flex; gap: 8px;"><button class="btn btn-primary" style="padding: 4px 12px; font-size: 10px;">Video</button><div class="progress-wrapper" style="width: 80px;"><div class="progress-bar" style="width: 25%; background: var(--danger);"></div></div></div></td></tr><tr><td><strong>Ibu Wati</strong></td><td><span>55 Thn | SMP</span></td><td><span class="badge badge-yellow">Mid-Literacy</span></td><td>Keamanan Data & P2P</td><td><div style="display: flex; gap: 8px;"><button class="btn btn-primary" style="padding: 4px 12px;">Kuis</button><div class="progress-wrapper" style="width: 80px;"><div class="progress-bar" style="width: 60%; background: var(--warning);"></div></div></div></td></tr><tr><td><strong>Bpk. Rudi</strong></td><td><span>45 Thn | SMA</span></td><td><span class="badge badge-green">High-Literacy</span></td><td>ROI & Asuransi Tani</td><td><div style="display: flex; gap: 8px;"><button class="btn btn-success" style="padding: 4px 12px;">Lulus</button><div class="progress-wrapper" style="width: 80px;"><div class="progress-bar" style="width: 100%; background: var(--primary);"></div></div></div></td></tr></tbody></table></div>
+    </div>
+
+    <div id="tab-agrilog" class="tab-pane">
+        <div class="grid-2">
+            <div class="card"><h3>Input Agri-Log (Data Makro & Mikro)</h3><form id="agrilogForm"><div class="grid-2" style="gap: 12px;"><div class="form-group"><label>Pilih Petani</label><select class="form-control"><option>Bpk. Sugeng (Padi)</option><option>Ibu Wati (Jagung)</option></select></div><div class="form-group"><label>Biaya Harian (Rp)</label><input type="number" class="form-control" placeholder="250000" required></div></div><div class="grid-2" style="gap: 12px;"><div class="form-group"><label>Kurs BI (USD-IDR)</label><input type="number" class="form-control" value="16500" readonly></div><div class="form-group"><label>IHK (BPS)</label><input type="number" class="form-control" value="105.4" readonly></div></div><button type="button" class="btn btn-primary" style="width:100%; margin-top:8px;" onclick="showRecommendation()">Generate Prediksi XGBoost</button></form><div id="popupRecommendation" style="display: none; margin-top: 24px; padding: 16px; background: #FFF8E1; border-radius: 20px;"><h4 style="color:#F57C00;"><i class="fas fa-chart-line"></i> Rekomendasi XGBoost</h4><p><strong>Tunda jual ~14 hari</strong> (harga diprediksi naik). Estimasi modal: Rp4.500.000</p></div></div>
+            <div class="card"><h3>Grafik Prediksi Harga 3 Bulan</h3><canvas id="predChart" height="220"></canvas></div>
+        </div>
+    </div>
+
+    <div id="tab-scoring" class="tab-pane">
+        <div class="alert alert-success"><i class="fas fa-check-circle"></i><div><strong>Data-Driven Scoring:</strong> Ubah data Agri-Log menjadi profil risiko keuangan dan akses AgriFinTech legal.</div></div>
+        <div class="grid-3">
+            <div class="card"><h3>Bpk. Sugeng (Padi)</h3><p>Credit Score</p><h2 style="color: var(--primary);">810 <span class="badge badge-green">Risiko Rendah</span></h2><button class="btn btn-primary" style="width:100%; margin-top:16px;" onclick="alert('Pengajuan ke AgriFinTech Mitra')">Ajukan P2P Lending</button></div>
+            <div class="card"><h3>Ibu Wati (Jagung)</h3><p>Credit Score</p><h2 style="color: var(--warning);">520 <span class="badge badge-yellow">Risiko Sedang</span></h2><button class="btn btn-warning" style="width:100%;">Daftarkan Asuransi Tani</button></div>
+            <div class="card" style="background: var(--primary-light); text-align:center;"><i class="fas fa-plus-circle" style="font-size: 36px; color: var(--primary);"></i><h3>Generate Skor Baru</h3><p style="font-size:12px;">Tarik data dari Agri-Log</p></div>
+        </div>
+    </div>
+
+    <div id="tab-dokumentasi" class="tab-pane">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;"><h2 style="font-size: 20px;">Dokumentasi Kegiatan</h2><button class="btn btn-primary" onclick="openModal()"><i class="fas fa-plus"></i> Tambah Dokumentasi</button></div>
+        <div class="doc-grid" id="docGrid">
+            <div class="doc-card"><div class="doc-card-img"><i class="fas fa-chalkboard-teacher"></i></div><div class="doc-card-body"><h4>Sosialisasi FinTech ke Petani Desa Margamulya</h4><p>Pengenalan P2P Lending pertanian kepada 25 petani.</p></div><div class="doc-card-meta"><span><i class="fas fa-calendar"></i> 15 Mar 2026</span><span class="badge badge-green">Sosialisasi</span></div></div>
+            <div class="doc-card"><div class="doc-card-img" style="background: linear-gradient(135deg,#DBEAFE,#BFDBFE);"><i class="fas fa-laptop"></i></div><div class="doc-card-body"><h4>Workshop Literasi Digital</h4><p>Pelatihan smartphone & aplikasi keuangan digital.</p></div><div class="doc-card-meta"><span><i class="fas fa-calendar"></i> 22 Mar 2026</span><span class="badge badge-blue">Workshop</span></div></div>
+            <div class="doc-card"><div class="doc-card-img" style="background: linear-gradient(135deg,#FEF3C7,#FDE68A);"><i class="fas fa-tractor"></i></div><div class="doc-card-body"><h4>Kunjungan Lapangan Agri-Log</h4><p>Pendampingan input data biaya produksi.</p></div><div class="doc-card-meta"><span><i class="fas fa-calendar"></i> 5 Apr 2026</span><span class="badge badge-yellow">Kunjungan</span></div></div>
+            <div class="doc-card"><div class="doc-card-img" style="background: linear-gradient(135deg,#FEE2E2,#FECACA);"><i class="fas fa-handshake"></i></div><div class="doc-card-body"><h4>Pendampingan Pengajuan P2P Lending</h4><p>10 petani mengajukan pinjaman modal.</p></div><div class="doc-card-meta"><span><i class="fas fa-calendar"></i> 18 Apr 2026</span><span class="badge badge-green">Pendampingan</span></div></div>
+            <div class="doc-card" style="border: 2px dashed #CBD5E1; align-items: center; justify-content: center; text-align: center; cursor: pointer;" onclick="openModal()"><div style="padding: 32px;"><i class="fas fa-plus-circle" style="font-size: 40px; color: var(--primary);"></i><p style="margin-top: 8px;">Tambah Dokumentasi</p></div></div>
+        </div>
+    </div>
+
+    <div id="tab-informasi" class="tab-pane">
+        <h2 style="font-size: 20px;">Informasi Terbaru</h2>
+        <div class="news-filter"><button class="news-filter-btn active" onclick="filterNews('semua', this)">Semua</button><button class="news-filter-btn" onclick="filterNews('literasi', this)">Literasi Digital</button><button class="news-filter-btn" onclick="filterNews('fintech', this)">FinTech</button><button class="news-filter-btn" onclick="filterNews('pertanian', this)">Pertanian</button><button class="news-filter-btn" onclick="filterNews('kebijakan', this)">Kebijakan</button></div>
+        <div id="newsList"><div class="news-card" data-cat="literasi"><div class="news-thumb" style="background:#D1FAE5;"><i class="fas fa-book" style="color: var(--primary);"></i></div><div class="news-body"><h4>SNLIK 2025: Indeks Literasi Keuangan Naik Jadi 65,43%</h4><p>Gap perkotaan-pedesaan masih 11 poin.</p><div class="news-meta">20 Mei 2026 · Literasi Digital</div></div></div><div class="news-card" data-cat="fintech"><div class="news-thumb" style="background:#FEF3C7;"><i class="fas fa-mobile-alt"></i></div><div class="news-body"><h4>Platform AgriFinTech Legal Bertambah 12 Entitas</h4><p>Pertumbuhan P2P Lending sektor pertanian.</p><div class="news-meta">15 Mei 2026 · FinTech</div></div></div><div class="news-card" data-cat="pertanian"><div class="news-thumb" style="background:#E8F5E9;"><i class="fas fa-seedling"></i></div><div class="news-body"><h4>Sensus Pertanian BPS: 69,9% Petani Berusia di Atas 45 Tahun</h4><p>Urgensi regenerasi & fasilitasi digital.</p><div class="news-meta">10 Mei 2026 · Pertanian</div></div></div></div>
+    </div>
+
+    <div id="tab-sdgs" class="tab-pane">
+        <div class="sdg-intro"><h3><i class="fas fa-globe-asia"></i> Kontribusi terhadap SDGs</h3><p>Akses AgriFinTech aman untuk petani, percepat SDGs. Generasi muda penggerak inklusi ekonomi.</p></div>
+        <div class="grid-3"><div class="sdg-card sdg-1"><div class="sdg-number">1</div><h3><i class="fas fa-home"></i> Tanpa Kemiskinan</h3><p>Akses pembiayaan digital untuk petani kecil.</p></div><div class="sdg-card sdg-2"><div class="sdg-number">2</div><h3><i class="fas fa-utensils"></i> Tanpa Kelaparan</h3><p>Ketahanan pangan melalui modal usaha & prediksi harga.</p></div><div class="sdg-card sdg-8"><div class="sdg-number">8</div><h3><i class="fas fa-briefcase"></i> Pekerjaan Layak</h3><p>Pertumbuhan ekonomi inklusif berbasis teknologi.</p></div></div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="docModal" onclick="if(event.target===this)closeModal()"><div class="modal-box"><h3><i class="fas fa-camera"></i> Tambah Dokumentasi</h3><div class="form-group"><label>Judul</label><input type="text" class="form-control" id="docTitle" placeholder="Nama kegiatan"></div><div class="form-group"><label>Kategori</label><select class="form-control" id="docCategory"><option>Sosialisasi</option><option>Workshop</option><option>Kunjungan Lapangan</option><option>Pendampingan</option></select></div><div class="form-group"><label>Deskripsi</label><textarea class="form-control" id="docDesc" rows="2"></textarea></div><div style="display: flex; gap: 12px; justify-content: flex-end;"><button class="btn btn-outline" onclick="closeModal()">Batal</button><button class="btn btn-primary" onclick="addDoc()">Simpan</button></div></div></div>
+
+<script>
+    function switchTab(tabId, element) {
+        document.querySelectorAll('.tab-pane').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.nav-link').forEach(n => n.classList.remove('active'));
+        document.getElementById(tabId).classList.add('active');
+        element.classList.add('active');
+        document.getElementById('page-title').innerText = element.innerText.trim();
+    }
+    function showRecommendation() {
+        const form = document.getElementById('agrilogForm');
+        if(form.checkValidity()) { document.getElementById('popupRecommendation').style.display = 'block'; priceChart.data.datasets[1].data = [null, null, 5050, 5400, 5800, 5600]; priceChart.update(); }
+        else form.reportValidity();
+    }
+    function openModal() { document.getElementById('docModal').classList.add('show'); }
+    function closeModal() { document.getElementById('docModal').classList.remove('show'); }
+    function addDoc() {
+        const title = document.getElementById('docTitle').value || 'Kegiatan Baru';
+        const cat = document.getElementById('docCategory').value;
+        const desc = document.getElementById('docDesc').value || 'Dokumentasi lapangan.';
+        const icons = {'Sosialisasi':'fa-chalkboard-teacher','Workshop':'fa-laptop','Kunjungan Lapangan':'fa-tractor','Pendampingan':'fa-handshake'};
+        const today = new Date().toLocaleDateString('id-ID');
+        const card = document.createElement('div');
+        card.className = 'doc-card';
+        card.innerHTML = `<div class="doc-card-img"><i class="fas ${icons[cat] || 'fa-file'}"></i></div><div class="doc-card-body"><h4>${title}</h4><p>${desc}</p></div><div class="doc-card-meta"><span><i class="fas fa-calendar"></i> ${today}</span><span class="badge badge-green">${cat}</span></div>`;
+        document.getElementById('docGrid').insertBefore(card, document.getElementById('docGrid').lastElementChild);
+        closeModal();
+        document.getElementById('docTitle').value = '';
+        document.getElementById('docDesc').value = '';
+    }
+    function filterNews(cat, btn) {
+        document.querySelectorAll('.news-filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.querySelectorAll('.news-card').forEach(c => { c.style.display = (cat === 'semua' || c.dataset.cat === cat) ? 'flex' : 'none'; });
+    }
+    let priceChart;
+    window.onload = function() {
+        const ctx = document.getElementById('predChart').getContext('2d');
+        priceChart = new Chart(ctx, { type: 'line', data: { labels: ['Okt','Nov','Des (Skg)','+1 Bln','+2 Bln','+3 Bln'], datasets: [{ label: 'Harga BPS', data: [5200,5100,5050,null,null,null], borderColor: '#1E88E5', borderWidth: 3, tension: 0.3 },{ label: 'Prediksi XGBoost', data: [null,null,5050,5200,5300,5100], borderColor: '#F57C00', borderDash: [5,5], fill: true, tension: 0.3 }] }, options: { responsive: true, maintainAspectRatio: true } });
+        
+        const map = L.map('gwrMap').setView([-2.5, 118], 5);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(map);
+        fetch('https://raw.githubusercontent.com/superpikar/geojson-indonesia/master/indonesia-province-simple.geojson')
+            .then(res => res.json()).then(data => {
+                const provinceRisk = { "Jawa Barat": { risk: "tinggi", literacy: "58%", internet: "13%", rekomendasi: "Pendampingan Intensif" }, "DKI Jakarta": { risk: "rendah", literacy: "82%", internet: "91%", rekomendasi: "Monitoring" }, "Nusa Tenggara Timur": { risk: "tinggi", literacy: "49%", internet: "8%", rekomendasi: "Proksi Tunai + Edukasi" } };
+                L.geoJSON(data, { style: (feature) => { let nama = feature.properties.name || feature.properties.Provinsi; let info = provinceRisk[nama]; return { fillColor: info ? (info.risk === 'tinggi' ? '#E53935' : info.risk === 'sedang' ? '#F57C00' : '#2E7D32') : '#2E7D32', weight: 1, color: '#fff', fillOpacity: 0.7 }; }, onEachFeature: (feature, layer) => { let nama = feature.properties.name || feature.properties.Provinsi; let info = provinceRisk[nama]; if(info) layer.bindPopup(`<b>${nama}</b><br>Risiko: ${info.risk}<br>Literasi: ${info.literacy}<br>${info.rekomendasi}`); else layer.bindPopup(`<b>${nama}</b><br>Data sedang disempurnakan`); } }).addTo(map);
+            }).catch(() => { console.log("GeoJSON offline fallback"); });
+    };
+</script>
+</body>
+</html>
